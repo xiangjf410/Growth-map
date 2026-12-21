@@ -62,6 +62,9 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 380px;max-width:1480px;mar
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}#map,#mapbox{min-height:50vh}#q{width:160px}}
 
 aside{background:var(--panel);border-inline-start:1px solid var(--line);padding:20px;overflow-y:auto;max-height:78vh}
+body.noside main{grid-template-columns:minmax(0,1fr)}body.noside aside{display:none}
+@media(min-width:901px){body.noside #map,body.noside #mapbox{height:60vh;min-height:0;max-height:60vh}}
+.pclose{float:right;width:44px;padding:0;margin:-8px -8px 0 8px;font-size:22px;background:transparent;color:var(--mute)}
 aside h2{margin:0 0 2px;font-size:28px;line-height:1.1;font-weight:900}
 aside h3{margin:22px 0 8px;font-size:15px;color:var(--mute);font-weight:700}
 .sub{color:var(--mute);font-size:14px;margin:0 0 12px}
@@ -266,6 +269,7 @@ aside{padding:16px}aside h2{font-size:24px}
     <label class="chip"><input type="checkbox" id="lu"><span class="dot" style="background:var(--uni)"></span>大学</label>
     <label class="chip"><input type="checkbox" id="la"><span class="dia"></span>景点</label>
     <label class="chip"><input type="checkbox" id="lm" checked><span class="dot" style="background:var(--visit)"></span>我的足迹</label>
+    <label class="chip"><input type="checkbox" id="ls">足迹列表</label>
     <label class="chip"><input type="checkbox" id="lt" checked>地图轨迹线</label>
     <details class="pop" id="trajpop"><summary class="chip">轨迹类别 ▾</summary><div class="menu" id="trajmenu"></div></details>
     <input id="q" list="dlq" placeholder="搜索国家、城市、大学…" autocomplete="off">
@@ -720,13 +724,18 @@ function renderPlace(key){const p=placeInfo(key);if(!p){sel={type:'home'};return
    ${v.photos.length?`<div class="grid">${v.photos.map((id,i)=>`<img data-ph="${esc(v._p+'|'+id)}" data-lb="${esc(v.id)}" data-i="${i}" alt="照片 ${i+1}" loading="lazy">`).join('')}</div>`:''}
    <div class="vact rw"><button data-edit="${esc(v.id)}">编辑</button><button class="danger" data-del="${esc(v.id)}">删除</button></div></div>`).join('')}
   ${p.visits.length?'':'<p class="empty" style="margin-top:14px">还没有经历记录。</p>'}`;hydrate(panel)}
-function render(){({geo:renderGeo,home:renderHome,country:()=>renderCountry(sel.id),state:()=>renderState(sel.id),place:()=>renderPlace(sel.id)})[sel.type]();colorMap();drawPins();drawTraj();renderTL();stats();searchList()}
+// 右侧栏：默认不显示足迹列表；点开地点、国家或查找结果时才出现。相册还完全是空的时，显示使用提示
+let sideOn=LS.get('sideOn',false);
+function sideUI(){const empty=!!store.mode&&!liveProfiles().some(p=>(data[p.id]||[]).some(v=>!v.del));document.body.classList.toggle('noside',sel.type==='home'&&!sideOn&&!empty);$('ls').checked=sideOn}
+$('ls').addEventListener('change',()=>{sideOn=$('ls').checked;LS.set('sideOn',sideOn);if(!sideOn)sel={type:'home'};render();if(sideOn)mob()});
+function render(){sideUI();({geo:renderGeo,home:renderHome,country:()=>renderCountry(sel.id),state:()=>renderState(sel.id),place:()=>renderPlace(sel.id)})[sel.type]();panel.insertAdjacentHTML('afterbegin','<button type="button" class="pclose" data-pclose aria-label="关闭这一栏">×</button>');sideUI();colorMap();drawPins();drawTraj();renderTL();stats();searchList()}
 function selectCountry(cc){sel={type:'country',id:cc};const f=CBY[cc];if(f)zoomBox(mainBounds(f),cc==='US'?4:30);render();mob()}
 function selectState(ab){sel={type:'state',id:ab};const f=states.find(s=>s.key===ab);if(f)zoomBox(path.bounds(f),60);render();mob()}
 function selectPlace(key,fromMap){sel={type:'place',id:key};const p=placeInfo(key);if(p&&!fromMap)zoomPt(p.lat,p.lon);render();mob()}
 const mob=()=>{if(innerWidth<=900)panel.scrollIntoView({behavior:'smooth'})};
 
 panel.addEventListener('click',async e=>{
+  if(e.target.closest('[data-pclose]')){if(sel.type==='home'){sideOn=false;LS.set('sideOn',false)}sel={type:'home'};return render()}
   const t=e.target.closest('[data-gi],[data-gadd],[data-go],[data-cc],[data-st],[data-addcc],[data-addst],[data-addhere],[data-edit],[data-del],img[data-lb]');if(!t)return;
   if(t.dataset.gi)return showGeo(+t.dataset.gi);
   if(t.dataset.gadd!==undefined){const h=sel.hits[sel.i];return openForm(null,{name:h.name,loc:{lat:h.lat,lon:h.lon,cc:h.cc,ab:h.ab,pid:null}})}
