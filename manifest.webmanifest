@@ -1,0 +1,17 @@
+{
+  "name": "我的成长足迹",
+  "short_name": "成长足迹",
+  "description": "在世界地图上记录家人去过、学习、工作和生活过的地方，照片和记录保存在自己的 Google Drive。",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#123a4f",
+  "theme_color": "#123a4f",
+  "lang": "zh-CN",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
